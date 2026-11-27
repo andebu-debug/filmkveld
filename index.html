@@ -90,7 +90,10 @@ textarea{width:100%;min-height:110px}
 .night{background:var(--soft);border-radius:14px;padding:10px 12px}.night small{display:block;color:var(--mut)}
 .res{margin:-8px 0 18px}
 .pl{background:var(--soft);border-radius:14px;padding:12px 14px;margin:10px 0}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1013;color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:5}#dlg[hidden]{display:none}
+.dbox{background:var(--bg);border-radius:18px;padding:22px;width:min(400px,100%)}
+button.linkb{background:none;border:0;padding:0;min-height:0;color:#fff;text-decoration:underline;font-weight:800}
+#toast{z-index:6;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1013;color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
 #toast.on{opacity:1}
 </style>
 </head>
@@ -98,10 +101,12 @@ textarea{width:100%;min-height:110px}
 <header>
   <div class="bulbs" aria-hidden="true" id="bulbs"></div>
   <h1>Film- og seriekveld</h1>
-  <p class="sub">Familiens kino – vi bytter på å velge</p>
+  <p class="sub">Familiens kino – vi bytter på å velge <span id="meline"></span></p>
   <nav id="nav" aria-label="Faner"></nav>
 </header>
 <main id="main"></main>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dbox"><h2 id="dlgt">Lagt til av noen andre</h2><p class="mut">Du kan slette det du selv har lagt til. Dette kan bare admin slette.</p>
+<input id="dpin" type="password" aria-label="Admin-kode" style="width:100%"><div class="row" style="margin-top:12px"><button data-a="admin">Logg inn og slett</button><button class="ghost" data-a="dclose">Avbryt</button></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -136,9 +141,12 @@ if(!S||!Array.isArray(S.members)||!S.members.length)S=sample();
 const SUPA_URL='https://yjxnsyueakjwpvjqewfe.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlqeG5zeXVlYWtqd3B2anFld2ZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyNjk2NTUsImV4cCI6MjEwODg0NTY1NX0.qSqsVXVrxNyEwyQcfAdQ8Dz0iLKc4Xa9yt30ja-QjkE';
 // ==================================================================
+let ME='';try{ME=localStorage.getItem('filmkveld-v1-me')||''}catch(e){}
 let db=null,online=false,pending=false,last={items:{},set:''},isAdmin=false,PIN='';
 try{PIN=localStorage.getItem(KEY+'-pin')||''}catch(e){}
 const canDel=()=>!db||isAdmin;
+const mine=i=>!!ME&&(i.addedBy||i.owner)===ME;
+const canDelItem=i=>canDel()||mine(i);
 const setPart=()=>({members:S.members,turn:S.turn,day:S.day,date:S.date||'',snacks:S.snacks||'',tmdb:KEYV});
 const snap=()=>{last.items=Object.fromEntries(S.items.map(i=>[i.id,JSON.stringify(i)]));last.set=JSON.stringify(setPart())};
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -244,7 +252,7 @@ async function makePlaylist(o){
 async function getRecs(){
   const done=list('done').sort((a,b)=>(b.rating||0)-(a.rating||0)||(b.watched||'').localeCompare(a.watched||'')).slice(0,5);
   const seeds=[...done,...S.members.flatMap(m=>list('wish',m.id).slice(0,2))].slice(0,10);
-  const have=new Set(S.items.map(i=>mt(i)+':'+i.tmdb)),agg={};
+  const have=new Set(S.items.filter(i=>i.status!=='removed').map(i=>mt(i)+':'+i.tmdb)),agg={};
   for(const s of seeds){
     await resolve(s);if(!s.tmdb)continue;
     const d=await tm(`/${mt(s)}/${s.tmdb}/recommendations`,{language:'nb-NO'});
@@ -286,7 +294,8 @@ const TABS=[['hjem','Kveldens'],['lister','Ønskelister'],['historikk','Historik
 
 function home(){
   const c=cur(),top=list('wish',c.id).slice(0,4),nx=list('next'),wa=list('watching');
-  return `${S.sample?'<p class="banner">Appen viser eksempler nå. Bytt navn og tøm listene under Innstillinger når dere er klare.</p>':''}
+  const pickMe=db&&!ME?`<div class="card" style="margin-bottom:18px"><b>Hvem er du?</b><p class="mut" style="margin:4px 0 10px">Velg én gang på denne telefonen. Da kan du slette filmer du selv har lagt til.</p><div class="row">${S.members.map(m=>`<button class="ghost pill who" style="--c:${okColor(m.color)}" data-a="me" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div></div>`:'';
+  return `${pickMe}${S.sample?'<p class="banner">Appen viser eksempler nå. Bytt navn og tøm listene under Innstillinger når dere er klare.</p>':''}
   <section class="ticket" style="--c:${okColor(c.color)}">
     <div class="tk-l"><p class="kick">Kveldens velger</p><h2>${esc(c.name)}</h2>
       <p>Det er ${esc(c.name)} sin tur å velge film eller serie!</p>
@@ -332,7 +341,7 @@ function lists(){
   ${plBox(o)}
   ${w.length?w.map((i,k)=>`<div class="card it"><div class="l">${poster(i)}<div><b>${k+1}. ${esc(i.title)}</b><div class="meta">${tag(i)}${i.year?esc(i.year):''} ${i.note?'· '+esc(i.note):''} · ${trailer(i)}</div>${prov(i)}</div></div>
    <div class="row"><button class="mini ghost" data-a="up" data-id="${esc(i.id)}" aria-label="Flytt opp" ${k?'':'disabled'}>↑</button><button class="mini ghost" data-a="down" data-id="${esc(i.id)}" aria-label="Flytt ned" ${k<w.length-1?'':'disabled'}>↓</button>
-   <button class="mini" data-a="tonext" data-id="${esc(i.id)}">Til Neste opp</button>${canDel()?`<button class="mini ghost" data-a="del" data-id="${esc(i.id)}" aria-label="Slett">Slett</button>`:''}</div></div>`).join(''):'<p class="empty">Lista er tom. Legg til noe over, eller se Forslag.</p>'}`;
+   <button class="mini" data-a="tonext" data-id="${esc(i.id)}">Til Neste opp</button>${canDelItem(i)?`<button class="mini ghost" data-a="del" data-id="${esc(i.id)}" aria-label="Slett">Slett</button>`:''}</div></div>`).join(''):'<p class="empty">Lista er tom. Legg til noe over, eller se Forslag.</p>'}`;
 }
 function hist(){
   const d=list('done').sort((a,b)=>(b.watched||'').localeCompare(a.watched||''));
@@ -344,10 +353,10 @@ function hist(){
   <input id="q" type="search" placeholder="Søk i historikken" aria-label="Søk" style="width:100%;margin-bottom:14px">
   ${d.length?d.map(i=>`<div class="card it hrow" data-t="${esc(i.title.toLowerCase())}"><div><b>${esc(i.title)}</b><div class="meta">${tag(i)} ${esc(i.watched?i.watched.split('-').reverse().join('.'):'')} · valgt av ${who(i.owner)}</div></div>
    <div class="row"><span class="stars">${[1,2,3,4,5].map(v=>`<button data-a="rate" data-id="${esc(i.id)}" data-v="${v}" class="${(i.rating||0)>=v?'on':''}" aria-label="${v} stjerner">★</button>`).join('')}</span>
-   <button class="mini ghost" data-a="again" data-id="${esc(i.id)}">Se igjen</button>${canDel()?`<button class="mini ghost" data-a="del" data-id="${esc(i.id)}">Slett</button>`:''}</div></div>`).join(''):'<p class="empty">Ingenting sett ennå.</p>'}`;
+   <button class="mini ghost" data-a="again" data-id="${esc(i.id)}">Se igjen</button>${canDelItem(i)?`<button class="mini ghost" data-a="del" data-id="${esc(i.id)}">Slett</button>`:''}</div></div>`).join(''):'<p class="empty">Ingenting sett ennå.</p>'}`;
 }
 function sug(){
-  const to=sugTo||cur().id,have=new Set(S.items.filter(i=>i.status!=='done').map(i=>i.title.toLowerCase()));
+  const to=sugTo||cur().id,have=new Set(S.items.filter(i=>i.status!=='done'&&i.status!=='removed').map(i=>i.title.toLowerCase()));
   const L=SUG.filter(s=>sugF==='alle'||s[1]===sugF||s[3]===sugF);
   return `<h2>Forslag</h2>
   <h3>Basert på det dere har sett og ønsker dere</h3>
@@ -360,6 +369,8 @@ function sug(){
   ${have.has(s[0].toLowerCase())?'<span class="mut">På lista</span>':`<button class="mini" data-a="addsug" data-id="${esc(s[0])}">Legg til</button>`}</div>`}).join('')}</div>`;
 }
 function settings(){
+  if(db&&!isAdmin)return `<h2>Innstillinger</h2><p>Bare admin kan endre innstillinger.</p>
+  <div class="card" style="max-width:420px"><label for="pin"><b>Admin-kode</b></label><div class="row" style="margin-top:6px"><input id="pin" type="password" aria-label="Admin-kode" style="flex:1"><button data-a="admin">Logg inn</button></div></div>`;
   const c=cur();
   return `<h2>Innstillinger</h2><h3>Familien og rekkefølgen</h3><p class="mut">Rekkefølgen her er rekkefølgen dere velger i.</p>
   ${S.members.map((m,k)=>`<div class="card it"><div class="row" style="flex:1"><input data-name="${esc(m.id)}" value="${esc(m.name)}" aria-label="Navn" maxlength="20" style="flex:1;min-width:140px">
@@ -368,13 +379,12 @@ function settings(){
    <button class="mini ${m.id===c.id?'':'ghost'}" data-a="setturn" data-id="${esc(m.id)}">${m.id===c.id?'Har turen':'Gi turen'}</button></div></div>`).join('')}
   <h3>Filmkveld-dag</h3><select id="day" aria-label="Filmkveld-dag">${DAYS.map((d,k)=>`<option value="${k}" ${+S.day===k?'selected':''}>${d[0].toUpperCase()+d.slice(1)}</option>`).join('')}</select>
   <h3>TMDb-nøkkel (søk, tjenester, trailere, forslag)</h3>
-  <p class="mut">Gratis. Lag konto på themoviedb.org, gå til Innstillinger → API og kopier «API Key». Nøkkelen lagres bare på denne telefonen.</p>
+  <p class="mut">Gratis. Lag konto på themoviedb.org, gå til Innstillinger → API og kopier «API Key». Nøkkelen deles med appen til resten av familien, men bare du ser den.</p>
   <div class="row"><input id="key" type="password" value="${esc(KEYV)}" placeholder="Lim inn nøkkelen her" aria-label="TMDb-nøkkel" style="flex:1"><button class="mini" data-a="savekey">Lagre</button></div>
   <p class="mut">Filmdata fra TMDb. Strømmedata fra JustWatch, via TMDb. Appen er ikke godkjent av TMDb.</p>
   <h3>Synk med familien</h3>
   ${db?`<p class="banner">${online?'Koblet til. Alt dere gjør vises på alle telefoner med appen.':'Får ikke kontakt nå. Endringer lagres på telefonen og synkes når nettet er tilbake.'}</p>
-  <h3>Admin</h3>${isAdmin?'<p>Du er admin og kan slette filmer og tømme lister.</p><button class="mini ghost" data-a="logout">Logg ut som admin</button>':
-  '<p class="mut">Alle kan legge til og endre. Bare admin kan slette.</p><div class="row"><input id="pin" type="password" placeholder="Admin-kode" aria-label="Admin-kode"><button class="mini" data-a="admin">Logg inn som admin</button></div>'}`:
+  <h3>Admin</h3><p>Du er logget inn som admin. Bare du ser denne fanen og kan slette.</p><button class="mini ghost" data-a="logout">Logg ut som admin</button>`:
   `<p class="mut">Ikke koblet til databasen ennå. Alt lagres bare på denne telefonen.</p>
   <textarea id="exp" readonly aria-label="Sikkerhetskopi">${esc(JSON.stringify(S))}</textarea>
   <div class="row" style="margin:8px 0 16px"><button class="mini" data-a="copy">Kopier koden</button></div>
@@ -385,10 +395,14 @@ function settings(){
 }
 function render(){
   $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-a="tab" data-id="${k}" aria-current="${tab===k}">${t}</button>`).join('');
+  $('#meline').innerHTML=db&&ME?`Du er ${esc(mem(ME).name)} · <button class="linkb" data-a="notme">bytt</button>`:'';
   $('#main').innerHTML={hjem:home,lister:lists,historikk:hist,forslag:sug,innst:settings}[tab]();
 }
+let afterAdmin=null;
+function askAdmin(cb){afterAdmin=cb;const d=$('#dlg');d.hidden=false;$('#dpin').value='';$('#dpin').focus()}
+function closeDlg(){$('#dlg').hidden=true}
 function swap(arr,id,d){const k=arr.findIndex(i=>i.id===id),j=k+d;if(j<0||j>=arr.length)return;const t=arr[k].order;arr[k].order=arr[j].order;arr[j].order=t}
-function addItem(title,type,year,o,note='',x={}){const it={id:uid(),title,type,year,owner:o,status:'wish',note,order:maxOrder(),...x};S.items.push(it);S.sample=false;return it}
+function addItem(title,type,year,o,note='',x={}){const it={id:uid(),title,type,year,owner:o,addedBy:ME||o,status:'wish',note,order:maxOrder(),...x};S.items.push(it);S.sample=false;return it}
 function act(a,id,v){
   const i=id&&find(id);
   if(a!=='wipe')armed=false;
@@ -421,12 +435,17 @@ function act(a,id,v){
     case 'up':case 'down':if(i)swap(list('wish',i.owner),id,a==='up'?-1:1);break;
     case 'tonext':if(i){i.status='next';i.order=maxOrder()}break;
     case 'del':
-      if(db){if(!isAdmin){toast('Bare admin kan slette');return}
+      if(db&&!isAdmin&&i&&mine(i)){i.status='removed';toast('Fjernet');break}
+      if(db){if(!isAdmin){askAdmin(()=>act('del',id));return}
         db.rpc('filmkveld_delete',{p:PIN,item_id:id}).then(({error})=>{if(error){toast('Kunne ikke slette – er du logget inn som admin?');return}
           S.items=S.items.filter(x=>x.id!==id);delete last.items[id];saveLocal();render();toast('Slettet')});return}
       S.items=S.items.filter(x=>x.id!==id);break;
-    case 'admin':{const p=$('#pin').value.trim();if(!p||!db)return;
-      db.rpc('filmkveld_is_admin',{p}).then(({data})=>{if(data===true){PIN=p;isAdmin=true;try{localStorage.setItem(KEY+'-pin',p)}catch(e){}toast('Du er admin');render()}else toast('Feil kode')});return}
+    case 'admin':{const f=$('#dlg').hidden?$('#pin'):$('#dpin'),p=f?f.value.trim():'';if(!p||!db)return;
+      db.rpc('filmkveld_is_admin',{p}).then(({data,error})=>{if(error){toast('Fant ikke admin-oppsettet i Supabase – er SQL-en kjørt?');return}
+        if(data===true){PIN=p;isAdmin=true;try{localStorage.setItem(KEY+'-pin',p)}catch(e){}toast('Du er admin');closeDlg();render();const cb=afterAdmin;afterAdmin=null;if(cb)cb()}else toast('Feil kode')});return}
+    case 'dclose':closeDlg();return;
+    case 'me':ME=id;try{localStorage.setItem('filmkveld-v1-me',id)}catch(e){}toast(`Hei, ${mem(id).name}!`);break;
+    case 'notme':ME='';try{localStorage.removeItem('filmkveld-v1-me')}catch(e){}tab='hjem';break;
     case 'logout':PIN='';isAdmin=false;try{localStorage.removeItem(KEY+'-pin')}catch(e){}break;
     case 'rate':if(i)i.rating=i.rating===+v?0:+v;break;
     case 'again':if(i){addItem(i.title,i.type,i.year,i.owner,'',{tmdb:i.tmdb,poster:i.poster});toast('Lagt i ønskelista igjen')}break;
@@ -450,6 +469,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefault();const t=$('#f-t').value.trim();if(!t)return;
   if(KEYV){run(()=>search(t),'Søker …');return}
   const y=$('#f-y').value.replace(/\D/g,'').slice(0,4);addItem(t,$('#f-k').value,y?+y:'',owner||cur().id,$('#f-n').value.trim());save();render();toast(`«${t}» lagt til`);$('#f-t').focus()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='pin'||e.target.id==='dpin')){e.preventDefault();act('admin')}if(e.key==='Escape')closeDlg()});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='date'){S.date=t.value;save()}
   else if(t.id==='day'){S.day=+t.value;save()}
