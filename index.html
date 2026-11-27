@@ -27,6 +27,7 @@ button.mini{min-height:36px;padding:4px 10px;font-size:14px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
 a{color:var(--acc)}
+header .credit{margin:-10px 0 8px;font-size:11px;font-weight:600;letter-spacing:.3px;opacity:.75}
 header{background:var(--red) repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.12) 46px 52px);color:#fff;padding:20px max(5vw,16px) 0}
 .bulbs{display:flex;gap:14px;overflow:hidden;height:10px;margin-bottom:14px}
 .bulbs i{flex:none;width:10px;height:10px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 8px #ffd56b}
@@ -87,6 +88,7 @@ textarea{width:100%;min-height:110px}
 .prov span.rent{background:var(--soft);font-weight:600}
 .prov em{color:var(--mut);font-style:normal}
 .nights{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.night.today{outline:2px solid var(--acc)}
 .night{background:var(--soft);border-radius:14px;padding:10px 12px}.night small{display:block;color:var(--mut)}
 .res{margin:-8px 0 18px}
 .pl{background:var(--soft);border-radius:14px;padding:12px 14px;margin:10px 0}
@@ -99,6 +101,7 @@ button.linkb{background:none;border:0;padding:0;min-height:0;color:#fff;text-dec
 </head>
 <body>
 <header>
+  <p class="credit">Wåle Production 2026</p>
   <div class="bulbs" aria-hidden="true" id="bulbs"></div>
   <h1>Film- og seriekveld</h1>
   <p class="sub">Familiens kino – vi bytter på å velge <span id="meline"></span></p>
@@ -147,14 +150,14 @@ try{PIN=localStorage.getItem(KEY+'-pin')||''}catch(e){}
 const canDel=()=>!db||isAdmin;
 const mine=i=>!!ME&&(i.addedBy||i.owner)===ME;
 const canDelItem=i=>canDel()||mine(i);
-const setPart=()=>({members:S.members,turn:S.turn,day:S.day,date:S.date||'',snacks:S.snacks||'',tmdb:KEYV});
+const setPart=()=>({members:S.members,turn:S.turn,days:S.days,date:S.date||'',snacks:S.snacks||'',tmdb:KEYV});
 const snap=()=>{last.items=Object.fromEntries(S.items.map(i=>[i.id,JSON.stringify(i)]));last.set=JSON.stringify(setPart())};
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const clean=x=>x&&x.id&&x.title?{...x,id:String(x.id),title:String(x.title),type:x.type==='serie'?'serie':'film',owner:String(x.owner||'')}:null;
 function applySet(d){
   if(!d)return;
   if(Array.isArray(d.members)&&d.members.length)S.members=d.members.map(m=>({id:String(m.id),name:String(m.name||'Uten navn').slice(0,20),color:okColor(m.color)}));
-  S.turn=+d.turn||0;S.day=d.day==null?5:+d.day;S.date=String(d.date||'');S.snacks=String(d.snacks||'');
+  S.turn=+d.turn||0;S.days=Array.isArray(d.days)?d.days.map(Number).filter(n=>n>=0&&n<7):[0,1,2,3,4,5,6];S.date=String(d.date||'');S.snacks=String(d.snacks||'');
   if(d.tmdb){KEYV=String(d.tmdb);try{localStorage.setItem(KEY+'-tmdb',KEYV)}catch(e){}}
 }
 async function push(){
@@ -192,7 +195,7 @@ async function connect(){
   }catch(e){online=false;toast('Fikk ikke kontakt med databasen – viser lagret kopi');render()}
 }
 document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(()=>{if(!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))render();else pending=true},300)}});
-if(S.day==null)S.day=5;
+if(!Array.isArray(S.days))S.days=[0,1,2,3,4,5,6];
 let KEYV='';try{KEYV=localStorage.getItem(KEY+'-tmdb')||''}catch(e){}
 let tab='hjem',owner=null,sugF='alle',sugTo=null,armed=false,busy=false,results=[],recs=[],playlist=null;
 const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
@@ -272,9 +275,12 @@ async function search(q){
   if(!results.length)toast('Fant ingenting – prøv en annen tittel');
 }
 function nights(){
-  const out=[],d=new Date();d.setHours(12);
-  while(d.getDay()!==+S.day)d.setDate(d.getDate()+1);
-  for(let k=0;k<8;k++){const m=S.members[(S.turn+k)%S.members.length];out.push(`<div class="night"><small>${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.</small>${who(m.id)}</div>`);d.setDate(d.getDate()+7)}
+  const out=[],d=new Date(),days=S.days.length?S.days:[0,1,2,3,4,5,6];d.setHours(12);
+  for(let k=0,n=0;k<60&&n<8;k++){
+    if(days.includes(d.getDay())){const m=S.members[(S.turn+n)%S.members.length];
+      const lab=k===0?'I kveld':k===1?'I morgen':DAYS[d.getDay()][0].toUpperCase()+DAYS[d.getDay()].slice(1);
+      out.push(`<div class="night ${k===0?'today':''}"><small>${lab} ${d.getDate()}.${d.getMonth()+1}.</small>${who(m.id)}</div>`);n++}
+    d.setDate(d.getDate()+1)}
   return out.join('');
 }
 const plBox=o=>playlist&&playlist.o===o?`<div class="pl"><b>Trailere: ${playlist.titles.map(esc).join(', ')}</b><br><a href="${esc(playlist.url)}" target="_blank" rel="noopener">Åpne spillelista på YouTube</a></div>`:'';
@@ -320,11 +326,8 @@ function home(){
         <button class="mini ghost" data-a="season" data-id="${esc(i.id)}">Ny sesong</button>
         <button class="mini ghost" data-a="finish" data-id="${esc(i.id)}">Ferdig</button></div></div>`).join(''):'<p class="empty">Ingen serier på gang.</p>'}
     </section>
-    <section><h3>Hvem velger de neste kveldene</h3><div class="nights">${nights()}</div>
-      <h3>Kveldsplan</h3>
-      <div class="card"><label for="date"><b>Neste filmkveld</b></label><br><input type="date" id="date" value="${esc(S.date)}">
-      <p style="margin:14px 0 4px"><label for="snacks"><b>Snacks og plan</b></label></p>
-      <textarea id="snacks" placeholder="Popcorn, taco, pledd i sofaen …">${esc(S.snacks)}</textarea></div>
+    <section><h3>Hvem velger de neste filmkveldene</h3><div class="nights">${nights()}</div>
+
     </section>
   </div>`;
 }
@@ -377,7 +380,8 @@ function settings(){
    <div class="row">${COLORS.map(col=>`<button class="sw ${m.color===col?'on':''}" style="--c:${col}" data-a="color" data-id="${esc(m.id)}" data-v="${col}" aria-label="Velg farge"></button>`).join('')}</div></div>
    <div class="row"><button class="mini ghost" data-a="mup" data-id="${esc(m.id)}" ${k?'':'disabled'} aria-label="Flytt opp">↑</button><button class="mini ghost" data-a="mdown" data-id="${esc(m.id)}" ${k<S.members.length-1?'':'disabled'} aria-label="Flytt ned">↓</button>
    <button class="mini ${m.id===c.id?'':'ghost'}" data-a="setturn" data-id="${esc(m.id)}">${m.id===c.id?'Har turen':'Gi turen'}</button></div></div>`).join('')}
-  <h3>Filmkveld-dag</h3><select id="day" aria-label="Filmkveld-dag">${DAYS.map((d,k)=>`<option value="${k}" ${+S.day===k?'selected':''}>${d[0].toUpperCase()+d.slice(1)}</option>`).join('')}</select>
+  <h3>Filmkveld-dager</h3><p class="mut">Trykk for å slå dager av og på. Turen går videre én person per filmkveld.</p>
+  <div class="row">${[1,2,3,4,5,6,0].map(k=>`<button class="mini ${S.days.includes(k)?'':'ghost'}" data-a="day" data-v="${k}" aria-pressed="${S.days.includes(k)}">${DAYS[k][0].toUpperCase()+DAYS[k].slice(1,3)}</button>`).join('')}</div>
   <h3>TMDb-nøkkel (søk, tjenester, trailere, forslag)</h3>
   <p class="mut">Gratis. Lag konto på themoviedb.org, gå til Innstillinger → API og kopier «API Key». Nøkkelen deles med appen til resten av familien, men bare du ser den.</p>
   <div class="row"><input id="key" type="password" value="${esc(KEYV)}" placeholder="Lim inn nøkkelen her" aria-label="TMDb-nøkkel" style="flex:1"><button class="mini" data-a="savekey">Lagre</button></div>
@@ -446,6 +450,7 @@ function act(a,id,v){
     case 'dclose':closeDlg();return;
     case 'me':ME=id;try{localStorage.setItem('filmkveld-v1-me',id)}catch(e){}toast(`Hei, ${mem(id).name}!`);break;
     case 'notme':ME='';try{localStorage.removeItem('filmkveld-v1-me')}catch(e){}tab='hjem';break;
+    case 'day':{const k=+v;S.days=S.days.includes(k)?S.days.filter(x=>x!==k):[...S.days,k].sort();break}
     case 'logout':PIN='';isAdmin=false;try{localStorage.removeItem(KEY+'-pin')}catch(e){}break;
     case 'rate':if(i)i.rating=i.rating===+v?0:+v;break;
     case 'again':if(i){addItem(i.title,i.type,i.year,i.owner,'',{tmdb:i.tmdb,poster:i.poster});toast('Lagt i ønskelista igjen')}break;
