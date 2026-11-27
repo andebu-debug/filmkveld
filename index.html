@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filmkveld">
+<meta name="theme-color" content="#b3122e">
+<title>Filmkveld for familien</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Crect x='12' y='20' width='40' height='28' rx='5' fill='%23fff'/%3E%3Cpath d='M28 27v14l12-7z' fill='%23b3122e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: varm, leken familiekino – enkel nok for barna
+IDEA: kinobilletten og lyspære-skiltet over kinodøra
+PICTURE: stor billett «Det er X sin tur» med topp-ønskene
+COLOUR and TYPE: kinorødt felt, hvitt, turkis aksent; Anton + Nunito
+LAYOUT: rød marquee-topp, faner, én kolonne på mobil, to på bred skjerm */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140a0c);--ink:light-dark(#22161a,#f6eef0);--mut:light-dark(#76646a,#b9a6ac);--card:light-dark(#fff,#21121a);--line:light-dark(#efdde0,#3a2229);--soft:light-dark(#fbf1f2,#2a161d);--red:#b3122e;--red2:#7d0a1f;--acc:light-dark(#0b8a83,#47d6cd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:8px 16px;font-weight:800;background:var(--acc);color:light-dark(#fff,#0b1d1c)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.mini{min-height:36px;padding:4px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+a{color:var(--acc)}
+header{background:var(--red) repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.12) 46px 52px);color:#fff;padding:20px max(5vw,16px) 0}
+.bulbs{display:flex;gap:14px;overflow:hidden;height:10px;margin-bottom:14px}
+.bulbs i{flex:none;width:10px;height:10px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 8px #ffd56b}
+@media(prefers-reduced-motion:no-preference){.bulbs i:nth-child(odd){animation:blink 1.6s infinite alternate}}
+@keyframes blink{to{opacity:.35}}
+h1{font:400 clamp(32px,6vw,52px)/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px;text-wrap:balance}
+.sub{margin:4px 0 16px;opacity:.9}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{background:transparent;color:#fff;border-radius:12px 12px 0 0;flex:none;font-weight:800}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
+h2{font:400 32px/1.05 Anton,Impact,sans-serif;margin:0 0 12px;letter-spacing:.3px}
+h3{font-size:20px;margin:28px 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.ticket{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--c);color:#1b1013;border-radius:22px;position:relative;box-shadow:0 14px 30px -14px rgba(0,0,0,.45)}
+.ticket::before,.ticket::after{content:"";position:absolute;left:52.4%;width:28px;height:28px;border-radius:50%;background:var(--bg);transform:translateX(-50%)}
+.ticket::before{top:-14px}.ticket::after{bottom:-14px}
+.tk-l{padding:26px 28px;border-right:3px dashed rgba(0,0,0,.25)}
+.tk-l h2{font-size:clamp(40px,7vw,64px);margin:4px 0}
+.tk-r{padding:22px 24px;background:rgba(255,255,255,.55);border-radius:0 22px 22px 0}
+.kick{font-weight:800;font-size:14px;margin:0;opacity:.75}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ticket button.ghost{border-color:rgba(0,0,0,.35);color:#1b1013}
+.ticket button:not(.ghost){background:#1b1013;color:#fff}
+.tw{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.12)}
+@media(max-width:600px){.ticket{grid-template-columns:minmax(0,1fr)}.tk-l{border-right:0;border-bottom:3px dashed rgba(0,0,0,.25)}.tk-r{border-radius:0 0 22px 22px}.ticket::before,.ticket::after{display:none}}
+.rot{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.who{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;white-space:nowrap}
+.who::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c)}
+.pill{padding:6px 12px;border-radius:99px;border:2px solid var(--line)}
+.pill.on{border-color:var(--c);background:var(--soft)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.it{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.it b{font-size:17px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;font-size:14px;color:var(--mut)}
+.tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.tag.serie{background:light-dark(#dff4f2,#123532)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:18px;color:var(--mut);text-align:center}
+.ep{font:400 26px/1 Anton,Impact,sans-serif;white-space:nowrap}
+form.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,.8fr) auto;gap:8px;margin-bottom:18px}
+@media(max-width:600px){form.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form.add .t,form.add .n{grid-column:1/-1}}
+form.add .n{grid-column:1/-2}
+@media(max-width:600px){form.add .n{grid-column:1/-1}}
+.stars button{background:none;color:var(--mut);padding:0 2px;min-height:36px;font-size:22px}
+.stars button.on{color:#e0a100}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--soft);border-radius:14px;padding:12px 14px}.stat b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif}
+.sw{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:var(--c);border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+textarea{width:100%;min-height:110px}
+.banner{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+.poster{width:46px;height:69px;border-radius:8px;object-fit:cover;flex:none;background:var(--soft)}
+.it .l{display:flex;gap:12px;align-items:flex-start}
+.prov{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13px}
+.prov span{padding:2px 8px;border-radius:99px;background:light-dark(#dff4f2,#123532);font-weight:800}
+.prov span.rent{background:var(--soft);font-weight:600}
+.prov em{color:var(--mut);font-style:normal}
+.nights{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.night{background:var(--soft);border-radius:14px;padding:10px 12px}.night small{display:block;color:var(--mut)}
+.res{margin:-8px 0 18px}
+.pl{background:var(--soft);border-radius:14px;padding:12px 14px;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1013;color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="bulbs" aria-hidden="true" id="bulbs"></div>
+  <h1>Film- og seriekveld</h1>
+  <p class="sub">Familiens kino – vi bytter på å velge</p>
+  <nav id="nav" aria-label="Faner"></nav>
+</header>
+<main id="main"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const KEY='filmkveld-v1';
+const COLORS=['#ff7a7f','#6fa8ff','#f7c948','#c49bff','#5fd3b5','#ffa463'];
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:COLORS[0];
+const today=()=>new Date().toISOString().slice(0,10);
+const SUG=[
+ ['Paddington 2','film',2017,''],['Coco','film',2017,''],['Ternet Ninja','film',2018,''],['Flåklypa Grand Prix','film',1975,''],
+ ['Luca','film',2021,''],['Wonka','film',2023,''],['Kaptein Sabeltann og den magiske diamant','film',2019,''],['Innsiden ut 2','film',2024,''],
+ ['The Wild Robot','film',2024,''],['Spider-Man: Into the Spider-Verse','film',2018,''],
+ ['Hjem alene','film',1990,'jul'],['Elf','film',2003,'jul'],['Grinchen','film',2018,'jul'],['Tre nøtter til Askepott','film',1973,'jul'],['Reisen til julestjernen','film',2012,'jul'],
+ ['Bluey','serie',2018,''],['Snøfall','serie',2016,'jul'],['Jul i Svingen','serie',2012,'jul'],['Avatar: Legenden om Aang','serie',2005,''],
+ ['Gravity Falls','serie',2012,''],['Percy Jackson og olympierne','serie',2023,'']
+];
+function sample(){
+  const m=[['m1','Pappa'],['m2','Mamma'],['m3','Oscar'],['m4','Felicia']].map(([id,name],i)=>({id,name,color:COLORS[i]}));
+  let n=0;const it=(title,type,year,owner,status,x={})=>({id:uid(),title,type,year,owner,status,note:'',order:++n,...x});
+  return {members:m,turn:0,date:'',snacks:'',sample:true,items:[
+    it('Paddington 2','film',2017,'m1','wish'),it('Elf','film',2003,'m1','wish'),it('Hjem alene','film',1990,'m2','wish'),
+    it('Wonka','film',2023,'m3','wish'),it('Bluey','serie',2018,'m3','wish'),it('Grinchen','film',2018,'m4','wish'),
+    it('Reisen til julestjernen','film',2012,'m2','next'),
+    it('Snøfall','serie',2016,'m4','watching',{season:1,episode:7}),
+    it('Coco','film',2017,'m1','done',{watched:'2026-11-14',rating:5}),it('Luca','film',2021,'m3','done',{watched:'2026-11-21',rating:4})]};
+}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.members)||!S.members.length)S=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(S.day==null)S.day=5;
+let KEYV='';try{KEYV=localStorage.getItem(KEY+'-tmdb')||''}catch(e){}
+let tab='hjem',owner=null,sugF='alle',sugTo=null,armed=false,busy=false,results=[],recs=[],playlist=null;
+const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
+const mt=i=>i.type==='serie'?'tv':'movie';
+async function tm(path,params={}){
+  const k=KEYV.trim();if(!k)throw new Error('nokey');
+  const u=new URL('https://api.themoviedb.org/3'+path),h={accept:'application/json'};
+  if(k.length>60)h.Authorization='Bearer '+k;else u.searchParams.set('api_key',k);
+  for(const[a,b]of Object.entries(params))u.searchParams.set(a,b);
+  const r=await fetch(u,{headers:h});if(!r.ok)throw new Error('http'+r.status);return r.json();
+}
+const okPoster=p=>typeof p==='string'&&/^\/[\w.-]+$/.test(p)?p:'';
+const poster=i=>okPoster(i.poster)?`<img class="poster" src="https://image.tmdb.org/t/p/w92${i.poster}" alt="" loading="lazy" onerror="this.remove()">`:'';
+async function resolve(i){
+  if(i.tmdb)return i;
+  const p={query:i.title,language:'nb-NO',include_adult:'false'};
+  if(i.year)p[i.type==='serie'?'first_air_date_year':'year']=i.year;
+  let d=await tm('/search/'+mt(i),p);
+  if(!d.results?.length&&i.year){delete p.year;delete p.first_air_date_year;d=await tm('/search/'+mt(i),p)}
+  const r=d.results?.[0];if(r){i.tmdb=r.id;i.poster=okPoster(r.poster_path)}
+  return i;
+}
+async function providers(i){
+  await resolve(i);if(!i.tmdb)return;
+  const d=await tm(`/${mt(i)}/${i.tmdb}/watch/providers`),no=d.results?.NO||{};
+  const names=a=>(a||[]).map(p=>String(p.provider_name));
+  i.prov={s:names(no.flatrate),r:[...new Set([...names(no.rent),...names(no.buy)])],t:Date.now()};
+}
+const prov=i=>{
+  if(!i.prov)return KEYV?`<div class="prov"><button class="mini ghost" data-a="prov" data-id="${esc(i.id)}">Hvor kan vi se den?</button></div>`:'';
+  const s=i.prov.s,r=i.prov.r;
+  return `<div class="prov">${s.length?s.map(n=>`<span>${esc(n)}</span>`).join(''):''}${!s.length&&r.length?'<em>Lei/kjøp:</em>'+r.slice(0,4).map(n=>`<span class="rent">${esc(n)}</span>`).join(''):''}${!s.length&&!r.length?'<em>Ikke på norske tjenester nå</em>':''}</div>`;
+};
+async function run(fn,msg){
+  if(busy)return;if(!KEYV){toast('Legg inn TMDb-nøkkel under Innstillinger først');return}
+  busy=true;if(msg)toast(msg);
+  try{await fn()}catch(e){toast(e.message==='http401'?'TMDb-nøkkelen virker ikke':'Fikk ikke kontakt med TMDb – prøv igjen')}
+  busy=false;save();render();
+}
+async function checkAll(o){
+  const L=S.items.filter(i=>i.status!=='done'&&(!o||i.owner===o));
+  for(const i of L)await providers(i);
+  toast(`Sjekket ${L.length} titler`);
+}
+async function makePlaylist(o){
+  const top=list('wish',o).slice(0,5),keys=[],titles=[];
+  for(const i of top){
+    await resolve(i);if(!i.tmdb)continue;
+    const d=await tm(`/${mt(i)}/${i.tmdb}/videos`,{include_video_language:'nb,no,en,null'});
+    const v=(d.results||[]).filter(x=>x.site==='YouTube'&&/^[\w-]{6,20}$/.test(x.key));
+    const best=v.find(x=>x.type==='Trailer'&&x.official)||v.find(x=>x.type==='Trailer')||v[0];
+    if(best){keys.push(best.key);titles.push(i.title)}
+  }
+  playlist=keys.length?{o,url:'https://www.youtube.com/watch_videos?video_ids='+keys.join(','),titles}:null;
+  toast(keys.length?'Spillelista er klar':'Fant ingen trailere');
+}
+async function getRecs(){
+  const done=list('done').sort((a,b)=>(b.rating||0)-(a.rating||0)||(b.watched||'').localeCompare(a.watched||'')).slice(0,5);
+  const seeds=[...done,...S.members.flatMap(m=>list('wish',m.id).slice(0,2))].slice(0,10);
+  const have=new Set(S.items.map(i=>mt(i)+':'+i.tmdb)),agg={};
+  for(const s of seeds){
+    await resolve(s);if(!s.tmdb)continue;
+    const d=await tm(`/${mt(s)}/${s.tmdb}/recommendations`,{language:'nb-NO'});
+    for(const r of (d.results||[]).slice(0,12)){
+      const m=r.media_type==='tv'||(!r.media_type&&mt(s)==='tv')?'tv':'movie',k=m+':'+r.id;
+      if(have.has(k)||r.adult)continue;
+      const a=agg[k]||(agg[k]={title:String(r.title||r.name||''),type:m==='tv'?'serie':'film',year:+String(r.release_date||r.first_air_date||'').slice(0,4)||'',tmdb:r.id,poster:okPoster(r.poster_path),n:0,pop:r.popularity||0,because:s.title});
+      a.n++;
+    }
+  }
+  recs=Object.values(agg).filter(a=>a.title).sort((a,b)=>b.n-a.n||b.pop-a.pop).slice(0,12);
+  toast(recs.length?`Fant ${recs.length} forslag`:'Fant ingen nye forslag');
+}
+async function search(q){
+  const d=await tm('/search/multi',{query:q,language:'nb-NO',include_adult:'false'});
+  results=(d.results||[]).filter(r=>r.media_type==='movie'||r.media_type==='tv').slice(0,8).map(r=>({title:String(r.title||r.name||''),type:r.media_type==='tv'?'serie':'film',year:+String(r.release_date||r.first_air_date||'').slice(0,4)||'',tmdb:r.id,poster:okPoster(r.poster_path)}));
+  if(!results.length)toast('Fant ingenting – prøv en annen tittel');
+}
+function nights(){
+  const out=[],d=new Date();d.setHours(12);
+  while(d.getDay()!==+S.day)d.setDate(d.getDate()+1);
+  for(let k=0;k<8;k++){const m=S.members[(S.turn+k)%S.members.length];out.push(`<div class="night"><small>${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.</small>${who(m.id)}</div>`);d.setDate(d.getDate()+7)}
+  return out.join('');
+}
+const plBox=o=>playlist&&playlist.o===o?`<div class="pl"><b>Trailere: ${playlist.titles.map(esc).join(', ')}</b><br><a href="${esc(playlist.url)}" target="_blank" rel="noopener">Åpne spillelista på YouTube</a></div>`:'';
+const $=s=>document.querySelector(s);
+const mem=id=>S.members.find(m=>m.id===id)||{name:'Ukjent',color:'#999999'};
+const cur=()=>S.members[((S.turn%S.members.length)+S.members.length)%S.members.length];
+const list=(st,o)=>S.items.filter(i=>i.status===st&&(!o||i.owner===o)).sort((a,b)=>a.order-b.order);
+const find=id=>S.items.find(i=>i.id===id);
+const who=id=>{const m=mem(id);return `<span class="who" style="--c:${okColor(m.color)}">${esc(m.name)}</span>`};
+const tag=i=>`<span class="tag ${i.type==='serie'?'serie':''}">${i.type==='serie'?'Serie':'Film'}</span>`;
+const yt=i=>'https://www.youtube.com/results?search_query='+encodeURIComponent(i.title+' '+(i.year||'')+' trailer norsk');
+const trailer=i=>`<a href="${esc(yt(i))}" target="_blank" rel="noopener">Trailer</a>`;
+const maxOrder=()=>Math.max(0,...S.items.map(i=>i.order||0))+1;
+const nextTurn=()=>{S.turn=(S.turn+1)%S.members.length};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
+const TABS=[['hjem','Kveldens'],['lister','Ønskelister'],['historikk','Historikk'],['forslag','Forslag'],['innst','Innstillinger']];
+
+function home(){
+  const c=cur(),top=list('wish',c.id).slice(0,4),nx=list('next'),wa=list('watching');
+  return `${S.sample?'<p class="banner">Appen viser eksempler nå. Bytt navn og tøm listene under Innstillinger når dere er klare.</p>':''}
+  <section class="ticket" style="--c:${okColor(c.color)}">
+    <div class="tk-l"><p class="kick">Kveldens velger</p><h2>${esc(c.name)}</h2>
+      <p>Det er ${esc(c.name)} sin tur å velge film eller serie!</p>
+      <div class="row"><button data-a="random">Trekk tilfeldig</button><button class="ghost" data-a="skip">Hopp over</button></div></div>
+    <div class="tk-r"><p class="kick">Øverst på ønskelista</p>
+      ${top.length?top.map(i=>`<div class="tw"><span><b>${esc(i.title)}</b> <span class="mut">${esc(i.year||'')}</span>${i.prov?prov(i):''}</span><button class="mini" data-a="pick" data-id="${esc(i.id)}">Velg</button></div>`).join(''):`<p>Ingen ønsker ennå.</p><button class="ghost mini" data-a="golist" data-id="${esc(c.id)}">Legg til ønsker</button>`}
+      ${top.length?`<div class="row" style="margin-top:10px"><button class="mini ghost" data-a="playlist" data-id="${esc(c.id)}">Trailere for topp 5</button>${KEYV?`<button class="mini ghost" data-a="checkall" data-id="${esc(c.id)}">Sjekk tjenester</button>`:''}</div>`:''}
+    </div>
+  </section>
+  ${plBox(c.id)}
+  <div class="rot" aria-label="Rekkefølge">${S.members.map(m=>`<span class="pill who ${m.id===c.id?'on':''}" style="--c:${okColor(m.color)}">${esc(m.name)}</span>`).join('<span class="mut">→</span>')}</div>
+  <div class="grid">
+    <section><h3>Neste opp</h3>
+      ${nx.length?nx.map(i=>`<div class="card it"><div class="l">${poster(i)}<div><b>${esc(i.title)}</b><div class="meta">${tag(i)}${i.year?esc(i.year):''} · valgt av ${who(i.owner)} · ${trailer(i)}</div>${prov(i)}</div></div>
+        <div class="row">${i.type==='serie'?`<button class="mini" data-a="start" data-id="${esc(i.id)}">Start serien</button>`:`<button class="mini" data-a="watched" data-id="${esc(i.id)}">Vi så den!</button>`}
+        <button class="mini ghost" data-a="unnext" data-id="${esc(i.id)}" aria-label="Tilbake til ønskelista">Angre</button></div></div>`).join(''):'<p class="empty">Ingenting i køen. Velg noe fra billetten over.</p>'}
+      <h3>Vi ser på nå</h3>
+      ${wa.length?wa.map(i=>`<div class="card it"><div><b>${esc(i.title)}</b><div class="meta">${tag(i)} valgt av ${who(i.owner)}</div></div>
+        <div class="row"><span class="ep">S${esc(i.season||1)} E${esc(i.episode||1)}</span>
+        <button class="mini ghost" data-a="ep-" data-id="${esc(i.id)}" aria-label="En episode tilbake">−</button>
+        <button class="mini" data-a="ep+" data-id="${esc(i.id)}">+ episode</button>
+        <button class="mini ghost" data-a="season" data-id="${esc(i.id)}">Ny sesong</button>
+        <button class="mini ghost" data-a="finish" data-id="${esc(i.id)}">Ferdig</button></div></div>`).join(''):'<p class="empty">Ingen serier på gang.</p>'}
+    </section>
+    <section><h3>Hvem velger de neste kveldene</h3><div class="nights">${nights()}</div>
+      <h3>Kveldsplan</h3>
+      <div class="card"><label for="date"><b>Neste filmkveld</b></label><br><input type="date" id="date" value="${esc(S.date)}">
+      <p style="margin:14px 0 4px"><label for="snacks"><b>Snacks og plan</b></label></p>
+      <textarea id="snacks" placeholder="Popcorn, taco, pledd i sofaen …">${esc(S.snacks)}</textarea></div>
+    </section>
+  </div>`;
+}
+function lists(){
+  const o=owner||cur().id,m=mem(o),w=list('wish',o);
+  return `<h2>Ønskelister</h2><div class="row" style="margin-bottom:16px">${S.members.map(x=>`<button class="ghost pill who ${x.id===o?'on':''}" style="--c:${okColor(x.color)}" data-a="owner" data-id="${esc(x.id)}">${esc(x.name)} (${list('wish',x.id).length})</button>`).join('')}</div>
+  <form class="add" id="addf"><input class="t" id="f-t" placeholder="Tittel på film eller serie" required aria-label="Tittel">
+  <select id="f-k" aria-label="Type"><option value="film">Film</option><option value="serie">Serie</option></select>
+  <input id="f-y" inputmode="numeric" placeholder="År" aria-label="År" maxlength="4">
+  <input class="n" id="f-n" placeholder="Notat (valgfritt)" aria-label="Notat"><button>${KEYV?'Søk':'Legg til'}</button></form>
+  ${KEYV?'<p class="mut" style="margin:-10px 0 14px">Søker i TMDb. <button type="button" class="mini ghost" data-a="manual">Legg til uten søk</button></p>':''}
+  ${results.length?`<div class="res">${results.map((r,k)=>`<div class="card it"><div class="l">${poster(r)}<div><b>${esc(r.title)}</b><div class="meta">${tag(r)}${esc(r.year)}</div></div></div><button class="mini" data-a="addres" data-v="${k}">Legg til hos ${esc(m.name)}</button></div>`).join('')}<button class="mini ghost" data-a="clearres">Lukk søket</button></div>`:''}
+  <div class="row" style="justify-content:space-between"><h3>${esc(m.name)} sin liste</h3>${w.length?`<div class="row"><button class="mini ghost" data-a="playlist" data-id="${esc(o)}">Trailere for topp 5</button>${KEYV?`<button class="mini ghost" data-a="checkall" data-id="${esc(o)}">Sjekk tjenester</button>`:''}</div>`:''}</div>
+  ${plBox(o)}
+  ${w.length?w.map((i,k)=>`<div class="card it"><div class="l">${poster(i)}<div><b>${k+1}. ${esc(i.title)}</b><div class="meta">${tag(i)}${i.year?esc(i.year):''} ${i.note?'· '+esc(i.note):''} · ${trailer(i)}</div>${prov(i)}</div></div>
+   <div class="row"><button class="mini ghost" data-a="up" data-id="${esc(i.id)}" aria-label="Flytt opp" ${k?'':'disabled'}>↑</button><button class="mini ghost" data-a="down" data-id="${esc(i.id)}" aria-label="Flytt ned" ${k<w.length-1?'':'disabled'}>↓</button>
+   <button class="mini" data-a="tonext" data-id="${esc(i.id)}">Til Neste opp</button><button class="mini ghost" data-a="del" data-id="${esc(i.id)}" aria-label="Slett">Slett</button></div></div>`).join(''):'<p class="empty">Lista er tom. Legg til noe over, eller se Forslag.</p>'}`;
+}
+function hist(){
+  const d=list('done').sort((a,b)=>(b.watched||'').localeCompare(a.watched||''));
+  const cnt={};d.forEach(i=>cnt[i.owner]=(cnt[i.owner]||0)+1);
+  const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  const rated=d.filter(i=>i.rating),avg=rated.length?(rated.reduce((s,i)=>s+i.rating,0)/rated.length).toFixed(1).replace('.',','):'–';
+  return `<h2>Historikk</h2><div class="stats"><div class="stat"><b>${d.filter(i=>i.type!=='serie').length}</b>filmer sett</div><div class="stat"><b>${d.filter(i=>i.type==='serie').length}</b>serier fullført</div>
+  <div class="stat"><b>${avg}</b>snitt-stjerner</div><div class="stat"><b>${best?esc(mem(best[0]).name):'–'}</b>har valgt flest</div></div>
+  <input id="q" type="search" placeholder="Søk i historikken" aria-label="Søk" style="width:100%;margin-bottom:14px">
+  ${d.length?d.map(i=>`<div class="card it hrow" data-t="${esc(i.title.toLowerCase())}"><div><b>${esc(i.title)}</b><div class="meta">${tag(i)} ${esc(i.watched?i.watched.split('-').reverse().join('.'):'')} · valgt av ${who(i.owner)}</div></div>
+   <div class="row"><span class="stars">${[1,2,3,4,5].map(v=>`<button data-a="rate" data-id="${esc(i.id)}" data-v="${v}" class="${(i.rating||0)>=v?'on':''}" aria-label="${v} stjerner">★</button>`).join('')}</span>
+   <button class="mini ghost" data-a="again" data-id="${esc(i.id)}">Se igjen</button><button class="mini ghost" data-a="del" data-id="${esc(i.id)}">Slett</button></div></div>`).join(''):'<p class="empty">Ingenting sett ennå.</p>'}`;
+}
+function sug(){
+  const to=sugTo||cur().id,have=new Set(S.items.filter(i=>i.status!=='done').map(i=>i.title.toLowerCase()));
+  const L=SUG.filter(s=>sugF==='alle'||s[1]===sugF||s[3]===sugF);
+  return `<h2>Forslag</h2>
+  <h3>Basert på det dere har sett og ønsker dere</h3>
+  ${KEYV?`<button data-a="recs">${recs.length?'Hent nye forslag':'Hent forslag'}</button>`:'<p class="empty">Legg inn en gratis TMDb-nøkkel under Innstillinger for å få forslag basert på det dere har sett.</p>'}
+  ${recs.length?`<div class="grid" style="margin-top:14px">${recs.map((r,k)=>`<div class="card it"><div class="l">${poster(r)}<div><b>${esc(r.title)}</b><div class="meta">${tag(r)}${esc(r.year)} · fordi dere liker ${esc(r.because)}</div></div></div><button class="mini" data-a="addrec" data-v="${k}">Legg til</button></div>`).join('')}</div>`:''}
+  <h3>Familiefavoritter</h3><p class="mut">Trykk for å legge til i ei ønskeliste.</p>
+  <div class="row" style="margin-bottom:12px">${[['alle','Alle'],['film','Filmer'],['serie','Serier'],['jul','Jul']].map(([k,t])=>`<button class="mini ${sugF===k?'':'ghost'}" data-a="sugf" data-id="${k}">${t}</button>`).join('')}
+  <label for="sugto" class="mut" style="margin-left:auto">Legg til hos</label><select id="sugto">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===to?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+  <div class="grid">${L.map(s=>{const i={title:s[0],year:s[2]};return `<div class="card it"><div><b>${esc(s[0])}</b><div class="meta">${tag({type:s[1]})}${s[2]}${s[3]?' · Jul':''} · ${trailer(i)}</div></div>
+  ${have.has(s[0].toLowerCase())?'<span class="mut">På lista</span>':`<button class="mini" data-a="addsug" data-id="${esc(s[0])}">Legg til</button>`}</div>`}).join('')}</div>`;
+}
+function settings(){
+  const c=cur();
+  return `<h2>Innstillinger</h2><h3>Familien og rekkefølgen</h3><p class="mut">Rekkefølgen her er rekkefølgen dere velger i.</p>
+  ${S.members.map((m,k)=>`<div class="card it"><div class="row" style="flex:1"><input data-name="${esc(m.id)}" value="${esc(m.name)}" aria-label="Navn" maxlength="20" style="flex:1;min-width:140px">
+   <div class="row">${COLORS.map(col=>`<button class="sw ${m.color===col?'on':''}" style="--c:${col}" data-a="color" data-id="${esc(m.id)}" data-v="${col}" aria-label="Velg farge"></button>`).join('')}</div></div>
+   <div class="row"><button class="mini ghost" data-a="mup" data-id="${esc(m.id)}" ${k?'':'disabled'} aria-label="Flytt opp">↑</button><button class="mini ghost" data-a="mdown" data-id="${esc(m.id)}" ${k<S.members.length-1?'':'disabled'} aria-label="Flytt ned">↓</button>
+   <button class="mini ${m.id===c.id?'':'ghost'}" data-a="setturn" data-id="${esc(m.id)}">${m.id===c.id?'Har turen':'Gi turen'}</button></div></div>`).join('')}
+  <h3>Filmkveld-dag</h3><select id="day" aria-label="Filmkveld-dag">${DAYS.map((d,k)=>`<option value="${k}" ${+S.day===k?'selected':''}>${d[0].toUpperCase()+d.slice(1)}</option>`).join('')}</select>
+  <h3>TMDb-nøkkel (søk, tjenester, trailere, forslag)</h3>
+  <p class="mut">Gratis. Lag konto på themoviedb.org, gå til Innstillinger → API og kopier «API Key». Nøkkelen lagres bare på denne telefonen.</p>
+  <div class="row"><input id="key" type="password" value="${esc(KEYV)}" placeholder="Lim inn nøkkelen her" aria-label="TMDb-nøkkel" style="flex:1"><button class="mini" data-a="savekey">Lagre</button></div>
+  <p class="mut">Filmdata fra TMDb. Strømmedata fra JustWatch, via TMDb. Appen er ikke godkjent av TMDb.</p>
+  <h3>Dele mellom telefoner</h3><p class="mut">Alt lagres på denne enheten. For å flytte lista til en annen telefon: kopier koden her og lim den inn på den andre.</p>
+  <textarea id="exp" readonly aria-label="Sikkerhetskopi">${esc(JSON.stringify(S))}</textarea>
+  <div class="row" style="margin:8px 0 16px"><button class="mini" data-a="copy">Kopier koden</button></div>
+  <textarea id="imp" placeholder="Lim inn kode fra en annen telefon her" aria-label="Lim inn kode"></textarea>
+  <div class="row" style="margin-top:8px"><button class="mini" data-a="import">Hent inn</button></div>
+  <h3>Start på nytt</h3><button class="ghost" data-a="wipe">${armed?'Trykk igjen for å tømme alt':'Tøm alle lister'}</button>
+  <p class="mut">Navnene beholdes, filmer og historikk slettes.</p>`;
+}
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-a="tab" data-id="${k}" aria-current="${tab===k}">${t}</button>`).join('');
+  $('#main').innerHTML={hjem:home,lister:lists,historikk:hist,forslag:sug,innst:settings}[tab]();
+}
+function swap(arr,id,d){const k=arr.findIndex(i=>i.id===id),j=k+d;if(j<0||j>=arr.length)return;const t=arr[k].order;arr[k].order=arr[j].order;arr[j].order=t}
+function addItem(title,type,year,o,note='',x={}){const it={id:uid(),title,type,year,owner:o,status:'wish',note,order:maxOrder(),...x};S.items.push(it);S.sample=false;return it}
+function act(a,id,v){
+  const i=id&&find(id);
+  if(a!=='wipe')armed=false;
+  switch(a){
+    case 'prov':if(i)run(()=>providers(i),'Sjekker tjenester …');return;
+    case 'checkall':run(()=>checkAll(id),'Sjekker strømmetjenester …');return;
+    case 'playlist':run(()=>makePlaylist(id),'Finner trailere …');return;
+    case 'recs':run(getRecs,'Finner forslag …');return;
+    case 'addres':case 'addrec':{const r=(a==='addres'?results:recs)[+v];if(!r)return;const o=a==='addres'?(owner||cur().id):($('#sugto')?.value||cur().id);
+      const it=addItem(r.title,r.type,r.year,o,'',{tmdb:r.tmdb,poster:r.poster});
+      if(a==='addres')results=[];else recs=recs.filter(x=>x!==r);
+      toast(`«${r.title}» lagt til hos ${mem(o).name}`);save();render();run(()=>providers(it));return}
+    case 'clearres':results=[];break;
+    case 'manual':{const t=$('#f-t').value.trim();if(!t){toast('Skriv en tittel først');return}const y=$('#f-y').value.replace(/\D/g,'').slice(0,4);
+      addItem(t,$('#f-k').value,y?+y:'',owner||cur().id,$('#f-n').value.trim());toast(`«${t}» lagt til`);break}
+    case 'savekey':KEYV=$('#key').value.trim();try{localStorage.setItem(KEY+'-tmdb',KEYV)}catch(e){}toast(KEYV?'Nøkkelen er lagret':'Nøkkelen er fjernet');break;
+    case 'tab':tab=id;break;
+    case 'golist':tab='lister';owner=id;break;
+    case 'owner':owner=id;break;
+    case 'pick':if(i){i.status='next';i.order=maxOrder();toast(`${mem(i.owner).name} valgte «${i.title}»`);nextTurn()}break;
+    case 'random':{const w=list('wish',cur().id);if(!w.length){toast('Ønskelista er tom');return}const r=w[Math.floor(Math.random()*w.length)];r.status='next';r.order=maxOrder();toast(`Trukket: «${r.title}»`);nextTurn();break}
+    case 'skip':nextTurn();toast(`Nå er det ${cur().name} sin tur`);break;
+    case 'unnext':if(i){i.status='wish'}break;
+    case 'watched':if(i){i.status='done';i.watched=today();toast('Lagt i historikken – gi stjerner der')}break;
+    case 'start':if(i){i.status='watching';i.season=1;i.episode=1}break;
+    case 'ep+':if(i)i.episode=(i.episode||1)+1;break;
+    case 'ep-':if(i)i.episode=Math.max(1,(i.episode||1)-1);break;
+    case 'season':if(i){i.season=(i.season||1)+1;i.episode=1}break;
+    case 'finish':if(i){i.status='done';i.watched=today();toast('Serien er ferdig – gi stjerner i historikken')}break;
+    case 'up':case 'down':if(i)swap(list('wish',i.owner),id,a==='up'?-1:1);break;
+    case 'tonext':if(i){i.status='next';i.order=maxOrder()}break;
+    case 'del':S.items=S.items.filter(x=>x.id!==id);break;
+    case 'rate':if(i)i.rating=i.rating===+v?0:+v;break;
+    case 'again':if(i){addItem(i.title,i.type,i.year,i.owner,'',{tmdb:i.tmdb,poster:i.poster});toast('Lagt i ønskelista igjen')}break;
+    case 'sugf':sugF=id;break;
+    case 'addsug':{const s=SUG.find(x=>x[0]===id),o=$('#sugto').value;sugTo=o;if(s){addItem(s[0],s[1],s[2],o);toast(`Lagt til hos ${mem(o).name}`)}break}
+    case 'color':{const m=S.members.find(x=>x.id===id);if(m)m.color=v;break}
+    case 'mup':case 'mdown':{const c=cur().id,k=S.members.findIndex(x=>x.id===id),j=k+(a==='mup'?-1:1);if(j<0||j>=S.members.length)return;[S.members[k],S.members[j]]=[S.members[j],S.members[k]];S.turn=S.members.findIndex(x=>x.id===c);break}
+    case 'setturn':S.turn=S.members.findIndex(x=>x.id===id);break;
+    case 'copy':{const t=$('#exp').value;navigator.clipboard.writeText(t).then(()=>toast('Kopiert!'),()=>{$('#exp').select();toast('Marker og kopier teksten')});return}
+    case 'import':try{const d=JSON.parse($('#imp').value);if(!Array.isArray(d.members)||!d.members.length||!Array.isArray(d.items))throw 0;
+      d.members.forEach(m=>{m.id=String(m.id);m.name=String(m.name||'Uten navn').slice(0,20);m.color=okColor(m.color)});
+      d.items=d.items.filter(x=>x&&x.title).map(x=>({...x,title:String(x.title),type:x.type==='serie'?'serie':'film'}));S=d;S.turn=+S.turn||0;toast('Lista er hentet inn')}catch(e){toast('Koden virker ikke – prøv å kopiere på nytt');return}break;
+    case 'wipe':if(!armed){armed=true;break}S.items=[];S.sample=false;S.turn=0;armed=false;toast('Alle lister er tømt');break;
+  }
+  save();render();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.id,b.dataset.v)});
+document.addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefault();const t=$('#f-t').value.trim();if(!t)return;
+  if(KEYV){run(()=>search(t),'Søker …');return}
+  const y=$('#f-y').value.replace(/\D/g,'').slice(0,4);addItem(t,$('#f-k').value,y?+y:'',owner||cur().id,$('#f-n').value.trim());save();render();toast(`«${t}» lagt til`);$('#f-t').focus()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='date'){S.date=t.value;save()}
+  else if(t.id==='day'){S.day=+t.value;save()}
+  else if(t.id==='snacks'){S.snacks=t.value;save()}
+  else if(t.id==='sugto'){sugTo=t.value}
+  else if(t.dataset.name){const m=S.members.find(x=>x.id===t.dataset.name);if(m){m.name=t.value.trim().slice(0,20)||m.name;save();render()}}});
+document.addEventListener('input',e=>{if(e.target.id==='snacks'){S.snacks=e.target.value;save()}
+  if(e.target.id==='q'){const q=e.target.value.toLowerCase();document.querySelectorAll('.hrow').forEach(r=>r.hidden=!r.dataset.t.includes(q))}});
+$('#bulbs').innerHTML='<i></i>'.repeat(60);
+render();
+}
+</script>
+</body>
+</html>
