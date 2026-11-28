@@ -287,13 +287,22 @@ function nights(){
 const SERVICES=[['netflix','Netflix',/^netflix$/i,/netflix/i],['disney','Disney+',/^disney plus$/i,/disney/i],['prime','Prime Video',/^amazon prime video$/i,/prime video/i],
  ['nrk','NRK TV',/^nrk tv$/i,/nrk/i],['tv2','TV 2 Play',/^tv ?2 play$/i,/tv ?2/i],['svt','SVT Play',/^svt play$/i,/svt/i,'SE']];
 let provIds=null,topSvc='netflix',topType='movie',topCache={},topTried={};
-const topKey=()=>topSvc+':'+topType;
+const topKey=()=>topSvc==='svt'?'svt:list':topSvc+':'+topType;
+const extUrl=()=>topSvc==='svt'?'/api/svt':topSvc==='tv2'&&topType==='tv'?'/api/tv2?type=serier':'';
 async function loadProvIds(){
   if(provIds)return;
   const get=r=>Promise.all([tm('/watch/providers/movie',{watch_region:r}),tm('/watch/providers/tv',{watch_region:r})]).then(([a,b])=>[...(a.results||[]),...(b.results||[])]).catch(()=>[]);
   const lists={NO:await get('NO'),SE:await get('SE')};provIds={};
   for(const[k,,ex,loose,reg]of SERVICES){const all=lists[reg||'NO'];const h=all.find(p=>ex.test(p.provider_name))||all.find(p=>loose.test(p.provider_name));if(h)provIds[k]=h.provider_id}
 }
+async function loadExt(){
+  const k=topKey(),u=extUrl();if(!u)return;
+  try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();
+    topCache[k]=(j.items||[]).slice(0,10).map(x=>({title:String(x.title||''),sub:String(x.sub||''),type:'serie',year:'',link:/^https:\/\/(www\.svtplay\.se|play\.tv2\.no)\//.test(x.url)?x.url:'',img:/^https:\/\//.test(x.img)?x.img:''})).filter(x=>x.title);extErr[k]=false}
+  catch(e){extErr[k]=true}
+  render();
+}
+const extErr={};
 async function loadTop(){
   await loadProvIds();const id=provIds[topSvc],ck=topKey();
   if(!id){topCache[ck]=[];return}
@@ -309,19 +318,22 @@ async function loadTop(){
 }
 function top(){
   const L=topCache[topKey()],to=sugTo||ME||cur().id,svc=SERVICES.find(x=>x[0]===topSvc);
-  const st={};S.items.forEach(i=>{if(i.status!=='removed'&&i.tmdb)st[mt(i)+':'+i.tmdb]=i.status});
+  const st={};S.items.forEach(i=>{if(i.status==='removed')return;if(i.tmdb)st[mt(i)+':'+i.tmdb]=i.status;st['t:'+i.title.toLowerCase()]=i.status});
+  const isSvt=topSvc==='svt',isExt=!!extUrl(),sk=r=>isExt?'t:'+r.title.toLowerCase():mt(r)+':'+r.tmdb;
   const lab={wish:'På ønskelista',next:'I Neste opp',watching:'Ser på nå',done:'Sett'};
   return `<h2>Topp 10 nå</h2><p class="mut">Øverst: det som trender denne uka og ligger på tjenesten i Norge. Deretter det mest populære ellers. Fra TMDb – ligner tjenestenes egne lister, men er ikke helt det samme.</p>
-  ${topSvc==='svt'?'<p class="mut">SVT Play er svensk. Lista viser det som er populært i Sverige, og fra Norge kan dere bare se programmene SVT lar være åpne utenfor Sverige.</p>':''}
+  ${isSvt?'<p class="mut">Hentet rett fra SVT Play sin «Populärt»-liste. <a href="https://www.svtplay.se/lista/toplist_start/populart" target="_blank" rel="noopener">Se hele lista hos SVT</a>. Noe kan være sperret utenfor Sverige.</p>':''}
+  ${topSvc==='tv2'&&topType==='tv'?'<p class="mut">Hentet rett fra «10 på topp nå» på TV 2 Play.</p>':''}
   ${topSvc==='netflix'?'<p class="mut"><a href="https://www.netflix.com/tudum/top10/norway" target="_blank" rel="noopener">Se Netflix sin egen topp 10 for Norge</a></p>':''}
   <div class="row" style="margin-bottom:10px">${SERVICES.map(([k,n])=>`<button class="mini ${k===topSvc?'':'ghost'}" data-a="tsvc" data-id="${k}">${n}</button>`).join('')}</div>
-  <div class="row" style="margin-bottom:16px"><button class="mini ${topType==='movie'?'':'ghost'}" data-a="ttype" data-id="movie">Filmer</button><button class="mini ${topType==='tv'?'':'ghost'}" data-a="ttype" data-id="tv">Serier</button>
+  <div class="row" style="margin-bottom:16px">${isSvt?'':`<button class="mini ${topType==='movie'?'':'ghost'}" data-a="ttype" data-id="movie">Filmer</button><button class="mini ${topType==='tv'?'':'ghost'}" data-a="ttype" data-id="tv">Serier</button>`}
   <label for="sugto" class="mut" style="margin-left:auto">Hvem sin?</label><select id="sugto">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===to?'selected':''}>${esc(m.name)}${m.id===ME?' (meg)':''}</option>`).join('')}</select></div>
-  ${!KEYV?'<p class="empty">Admin må legge inn TMDb-nøkkelen under Innstillinger først.</p>':
+  ${isExt&&extErr[topKey()]?'<p class="empty">Fikk ikke hentet lista fra '+esc(svc[1])+'. Den virker bare i appen på Vercel. <button class="mini ghost" data-a="tretry">Prøv igjen</button></p>':
+    !isExt&&!KEYV?'<p class="empty">Admin må legge inn TMDb-nøkkelen under Innstillinger først.</p>':
     !L?`<p class="empty">Henter ${esc(svc[1])} … <button class="mini ghost" data-a="tretry">Prøv igjen</button></p>`:
     !L.length?`<p class="empty">Fant ingen ${topType==='tv'?'serier':'filmer'} for ${esc(svc[1])} akkurat nå.</p>`:
-    L.map((r,k)=>`<div class="card it"><div class="l"><span class="ep" style="min-width:34px">${k+1}</span>${poster(r)}<div><b>${esc(r.title)}</b><div class="meta">${tag(r)}${esc(r.year)}${r.hot?' · <span class="hot">Trender denne uka</span>':''} · ${trailer(r)}</div></div></div>
-    ${st[mt(r)+':'+r.tmdb]?`<span class="mut">${lab[st[mt(r)+':'+r.tmdb]]||'På lista'}</span>`:`<div class="row"><button class="mini" data-a="addtop" data-v="${k}" data-id="wish">Ønskeliste</button><button class="mini ghost" data-a="addtop" data-v="${k}" data-id="next">Neste opp</button><button class="mini ghost" data-a="addtop" data-v="${k}" data-id="done">Sett</button></div>`}</div>`).join('')}`;
+    L.map((r,k)=>`<div class="card it"><div class="l"><span class="ep" style="min-width:34px">${k+1}</span>${isExt?(r.img?`<img class="poster" src="${esc(r.img)}" alt="" loading="lazy" style="width:92px;height:52px" onerror="this.remove()">`:''):poster(r)}<div><b>${esc(r.title)}</b><div class="meta">${isExt?`${r.sub?esc(r.sub)+' · ':''}${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">Se på ${esc(svc[1])}</a>`:''}`:`${tag(r)}${esc(r.year)}${r.hot?' · <span class="hot">Trender denne uka</span>':''} · ${trailer(r)}`}</div></div></div>
+    ${st[sk(r)]?`<span class="mut">${lab[st[sk(r)]]||'På lista'}</span>`:`<div class="row"><button class="mini" data-a="addtop" data-v="${k}" data-id="wish">Ønskeliste</button><button class="mini ghost" data-a="addtop" data-v="${k}" data-id="next">Neste opp</button><button class="mini ghost" data-a="addtop" data-v="${k}" data-id="done">Sett</button></div>`}</div>`).join('')}`;
 }
 const plBox=o=>playlist&&playlist.o===o?`<div class="pl"><b>Trailere: ${playlist.titles.map(esc).join(', ')}</b><br><a href="${esc(playlist.url)}" target="_blank" rel="noopener">Åpne spillelista på YouTube</a></div>`:'';
 const $=s=>document.querySelector(s);
@@ -441,7 +453,7 @@ function render(){
   $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-a="tab" data-id="${k}" aria-current="${tab===k}">${t}</button>`).join('');
   $('#meline').innerHTML=db&&ME?`Du er ${esc(mem(ME).name)} · <button class="linkb" data-a="notme">bytt</button>`:'';
   $('#main').innerHTML={hjem:home,lister:lists,historikk:hist,topp:top,forslag:sug,innst:settings}[tab]();
-  if(tab==='topp'&&KEYV&&!topCache[topKey()]&&!busy&&!topTried[topKey()]){topTried[topKey()]=1;setTimeout(()=>run(loadTop),0)}
+  if(tab==='topp'&&!topCache[topKey()]&&!busy&&!topTried[topKey()]){topTried[topKey()]=1;if(extUrl())setTimeout(loadExt,0);else if(KEYV)setTimeout(()=>run(loadTop),0)}
 }
 let afterAdmin=null;
 function askAdmin(cb){afterAdmin=cb;const d=$('#dlg');d.hidden=false;$('#dpin').value='';$('#dpin').focus()}
@@ -492,14 +504,14 @@ function act(a,id,v){
     case 'me':ME=id;try{localStorage.setItem('filmkveld-v1-me',id)}catch(e){}toast(`Hei, ${mem(id).name}!`);break;
     case 'notme':ME='';try{localStorage.removeItem('filmkveld-v1-me')}catch(e){}tab='hjem';break;
     case 'day':{const k=+v;S.days=S.days.includes(k)?S.days.filter(x=>x!==k):[...S.days,k].sort();break}
-    case 'tretry':run(loadTop,'Henter …');return;
-    case 'tsvc':topSvc=id;break;
+    case 'tretry':if(extUrl()){loadExt();return}run(loadTop,'Henter …');return;
+    case 'tsvc':topSvc=id;if(id==='tv2')topType='tv';break;
     case 'ttype':topType=id;break;
     case 'addtop':{const r=(topCache[topKey()]||[])[+v];if(!r)return;const o=$('#sugto')?.value||ME||cur().id;sugTo=o;
-      const x={tmdb:r.tmdb,poster:r.poster};if(id==='next')x.status='next';if(id==='done'){x.status='done';x.watched=today()}
+      const x=r.tmdb?{tmdb:r.tmdb,poster:r.poster}:{link:r.link,note:(SERVICES.find(z=>z[0]===topSvc)||[])[1]||''};if(id==='next')x.status='next';if(id==='done'){x.status='done';x.watched=today()}
       const it=addItem(r.title,r.type,r.year,o,'',x);
       toast(id==='done'?`«${r.title}» lagt i historikken – gi stjerner der`:id==='next'?`«${r.title}» er lagt i Neste opp`:`«${r.title}» lagt på ønskelista til ${mem(o).name}`);
-      save();render();if(id!=='done')run(()=>providers(it));return}
+      save();render();if(id!=='done'&&r.tmdb&&KEYV)run(()=>providers(it));return}
     case 'logout':PIN='';isAdmin=false;try{localStorage.removeItem(KEY+'-pin')}catch(e){}break;
     case 'rate':if(i)i.rating=i.rating===+v?0:+v;break;
     case 'again':if(i){addItem(i.title,i.type,i.year,i.owner,'',{tmdb:i.tmdb,poster:i.poster});toast('Lagt i ønskelista igjen')}break;
