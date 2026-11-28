@@ -285,21 +285,21 @@ function nights(){
   return out.join('');
 }
 const SERVICES=[['netflix','Netflix',/^netflix$/i,/netflix/i],['disney','Disney+',/^disney plus$/i,/disney/i],['prime','Prime Video',/^amazon prime video$/i,/prime video/i],
- ['nrk','NRK TV',/^nrk tv$/i,/nrk/i],['tv2','TV 2 Play',/^tv ?2 play$/i,/tv ?2/i],['svt','SVT Play',/^svt play$/i,/svt/i]];
+ ['nrk','NRK TV',/^nrk tv$/i,/nrk/i],['tv2','TV 2 Play',/^tv ?2 play$/i,/tv ?2/i],['svt','SVT Play',/^svt play$/i,/svt/i,'SE']];
 let provIds=null,topSvc='netflix',topType='movie',topCache={},topTried={};
 const topKey=()=>topSvc+':'+topType;
 async function loadProvIds(){
   if(provIds)return;
-  const[a,b]=await Promise.all([tm('/watch/providers/movie',{watch_region:'NO'}),tm('/watch/providers/tv',{watch_region:'NO'})]);
-  const all=[...(a.results||[]),...(b.results||[])];provIds={};
-  for(const[k,,ex,loose]of SERVICES){const h=all.find(p=>ex.test(p.provider_name))||all.find(p=>loose.test(p.provider_name));if(h)provIds[k]=h.provider_id}
+  const get=r=>Promise.all([tm('/watch/providers/movie',{watch_region:r}),tm('/watch/providers/tv',{watch_region:r})]).then(([a,b])=>[...(a.results||[]),...(b.results||[])]).catch(()=>[]);
+  const lists={NO:await get('NO'),SE:await get('SE')};provIds={};
+  for(const[k,,ex,loose,reg]of SERVICES){const all=lists[reg||'NO'];const h=all.find(p=>ex.test(p.provider_name))||all.find(p=>loose.test(p.provider_name));if(h)provIds[k]=h.provider_id}
 }
 async function loadTop(){
   await loadProvIds();const id=provIds[topSvc],ck=topKey();
   if(!id){topCache[ck]=[];return}
-  const P=[1,2,3,4,5];
+  const P=[1,2,3,4,5],reg=SERVICES.find(x=>x[0]===topSvc)[4]||'NO';
   const[disc,tr]=await Promise.all([
-    Promise.all(P.map(pg=>tm('/discover/'+topType,{watch_region:'NO',with_watch_providers:id,with_watch_monetization_types:'flatrate',sort_by:'popularity.desc',language:'nb-NO',include_adult:'false',page:pg}).catch(()=>({})))),
+    Promise.all(P.map(pg=>tm('/discover/'+topType,{watch_region:reg,with_watch_providers:id,with_watch_monetization_types:'flatrate',sort_by:'popularity.desc',language:'nb-NO',include_adult:'false',page:pg}).catch(()=>({})))),
     Promise.all(P.map(pg=>tm('/trending/'+topType+'/week',{language:'nb-NO',page:pg}).catch(()=>({}))))]);
   const pool=disc.flatMap(d=>d.results||[]).filter(r=>!r.adult),byId=new Map(pool.map(r=>[r.id,r]));
   const hot=[...new Set(tr.flatMap(d=>d.results||[]).map(r=>r.id))].filter(x=>byId.has(x)).map(x=>byId.get(x));
@@ -312,6 +312,7 @@ function top(){
   const st={};S.items.forEach(i=>{if(i.status!=='removed'&&i.tmdb)st[mt(i)+':'+i.tmdb]=i.status});
   const lab={wish:'På ønskelista',next:'I Neste opp',watching:'Ser på nå',done:'Sett'};
   return `<h2>Topp 10 nå</h2><p class="mut">Øverst: det som trender denne uka og ligger på tjenesten i Norge. Deretter det mest populære ellers. Fra TMDb – ligner tjenestenes egne lister, men er ikke helt det samme.</p>
+  ${topSvc==='svt'?'<p class="mut">SVT Play er svensk. Lista viser det som er populært i Sverige, og fra Norge kan dere bare se programmene SVT lar være åpne utenfor Sverige.</p>':''}
   ${topSvc==='netflix'?'<p class="mut"><a href="https://www.netflix.com/tudum/top10/norway" target="_blank" rel="noopener">Se Netflix sin egen topp 10 for Norge</a></p>':''}
   <div class="row" style="margin-bottom:10px">${SERVICES.map(([k,n])=>`<button class="mini ${k===topSvc?'':'ghost'}" data-a="tsvc" data-id="${k}">${n}</button>`).join('')}</div>
   <div class="row" style="margin-bottom:16px"><button class="mini ${topType==='movie'?'':'ghost'}" data-a="ttype" data-id="movie">Filmer</button><button class="mini ${topType==='tv'?'':'ghost'}" data-a="ttype" data-id="tv">Serier</button>
